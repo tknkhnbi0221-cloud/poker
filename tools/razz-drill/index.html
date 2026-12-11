@@ -1,0 +1,255 @@
+<title>Razz 3rd ドリル</title>
+<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetを反復練習するドリル。ランダムに配られた自分の3枚と他プレイヤーのアップカードを見て、参加判断（コンプリート・コール・フォールド）や、自分に必要な低いカードの残り枚数を答え、その場で答え合わせと解説が出る。緑のフェルトのカードテーブル風の練習ツール。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: study tool
+   IDEA a stud table seen from the player's seat: felt, real cards, dealer button
+   PICTURE the felt with every upcard and the hero's three cards drawn large
+   COLOUR felt green, ivory cards, ink, brass accent for answers
+   TYPE Zen Kaku Gothic New (UI) + Roboto Slab for card indices
+   LAYOUT title + tabs on top, felt full width, question and buttons right under it */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#0f1512);--ink:light-dark(#16201b,#e9efe9);--mut:light-dark(#5b6660,#9fb0a6);--felt:light-dark(#1d6b45,#174d35);--felt2:light-dark(#165636,#113b29);--card:#fbf8ef;--red:#c4161c;--blk:#15191c;--brass:#e0a526;--ok:light-dark(#1d7a3e,#5fd08a);--ng:light-dark(#b3261e,#ff8a80);--line:light-dark(#d8d2c2,#2a3a31);--panel:light-dark(#fffdf7,#16201b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1100px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:900}
+.stats{display:flex;gap:18px;font-size:14px;color:var(--mut)}
+.stats b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.tabs button{font:inherit;font-weight:700;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:var(--felt);color:#fff;border-color:var(--felt)}
+.felt{margin-top:14px;background:radial-gradient(120% 90% at 50% 0%,var(--felt),var(--felt2));border-radius:28px;padding:18px clamp(12px,3vw,28px) 22px;color:#eef6f0;box-shadow:inset 0 0 0 6px #0003}
+.seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.seat{background:#0002;border-radius:14px;padding:8px 6px;text-align:center;font-size:13px;line-height:1.3;transition:opacity .2s}
+.seat.fold{opacity:.4}
+.seat .tag{display:inline-block;margin-top:6px;padding:1px 8px;border-radius:999px;background:#0004;white-space:nowrap}
+.seat .tag.bi{background:#f2f2f2;color:#123}
+.seat .tag.raise{background:var(--brass);color:#231a00;font-weight:700}
+.hero{margin-top:18px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;border-top:1px dashed #fff4;padding-top:16px}
+.hero .lbl{font-size:14px;opacity:.85}
+.hand{display:flex;gap:8px}
+.card{width:48px;height:66px;border-radius:7px;background:var(--card);color:var(--blk);display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font:700 22px/1 "Roboto Slab",serif;box-shadow:0 2px 0 #0003;position:relative}
+.card .s{font-size:18px;margin-top:2px}
+.card.r{color:var(--red)}
+.hand .card{width:62px;height:86px;font-size:28px}
+.hand .card .s{font-size:22px}
+.card.down::after{content:"伏";position:absolute;top:-8px;right:-8px;font:700 11px/1 "Zen Kaku Gothic New",sans-serif;background:#123;color:#fff;border-radius:999px;padding:4px 5px}
+.card.dead{outline:3px solid var(--brass);outline-offset:2px}
+.q{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px clamp(14px,3vw,24px)}
+.q h2{font-size:19px;margin:0 0 4px}
+.q p{margin:4px 0;color:var(--mut);font-size:15px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.btns button,.next{font:inherit;font-weight:700;font-size:17px;min-height:48px;padding:0 22px;border-radius:12px;border:2px solid var(--felt);background:transparent;color:var(--ink);cursor:pointer;flex:1 1 120px}
+.btns button:hover:not(:disabled){background:color-mix(in srgb,var(--felt) 14%,transparent)}
+.btns button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.btns button.wrong{background:var(--ng);border-color:var(--ng);color:#fff}
+.btns button:disabled{cursor:default}
+.next{background:var(--felt);color:#fff;margin-top:12px;width:100%}
+.fb{margin-top:12px;border-left:4px solid var(--line);padding:4px 0 4px 12px}
+.fb.ok{border-color:var(--ok)}.fb.ng{border-color:var(--ng)}
+.fb strong{font-size:18px}
+.fb ul{margin:6px 0 0;padding-left:20px}
+.time{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;white-space:nowrap}
+details{margin-top:18px;color:var(--mut);font-size:15px}
+details summary{cursor:pointer;font-weight:700;color:var(--ink)}
+.reset{font:inherit;font-size:13px;background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;padding:0}
+@media(max-width:600px){.card{width:40px;height:56px;font-size:18px}.card .s{font-size:15px}.hand .card{width:54px;height:76px;font-size:24px}.seats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.seat{font-size:12px;padding:6px 2px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="band">
+  <header>
+    <div>
+      <h1>Razz 3rd ドリル</h1>
+      <div class="time" id="sub">8人卓・A-5ロー・3rd Street</div>
+    </div>
+    <div class="stats" id="stats"></div>
+  </header>
+  <div class="tabs" role="tablist">
+    <button id="t1" role="tab" aria-selected="true">① 参加判断</button>
+    <button id="t2" role="tab" aria-selected="false">② ライブカード</button>
+  </div>
+
+  <div class="felt">
+    <div class="seats" id="seats"></div>
+    <div class="hero">
+      <div><div class="lbl" id="heroLbl">あなた</div><div class="hand" id="hand"></div></div>
+      <div class="time" id="timer" style="color:#dfeee4">0.0 秒</div>
+    </div>
+  </div>
+
+  <div class="q">
+    <h2 id="qTitle"></h2>
+    <p id="qText"></p>
+    <div class="btns" id="btns"></div>
+    <div id="fb"></div>
+  </div>
+
+  <details>
+    <summary>判定ルール（簡略化した目安）</summary>
+    <p><b>ハンドの格</b>：5以下の3枚＝最強、6を含む＝強い、7を含む＝普通、8を含む＝弱い、9以上やペア＝降りる候補。</p>
+    <p><b>ライブカード補正</b>：自分の持っていないA〜8が他の人のアップカードに4枚以上見えていたら1段階下げ、1枚以下なら（普通・弱いの手は）1段階上げる。</p>
+    <p><b>誰も参加していない時</b>：最強〜普通はコンプリート。弱い手は、自分のドアカードがまだ行動していない全員（ブリングイン含む）より低い時だけコンプリート。9以上やペアの手は、それに加えてドアカードが6以下ならスチールでコンプリート。</p>
+    <p><b>コンプリートされた時</b>：普通以上で、自分の3枚すべてが相手のドアカードより低ければ3ベット。最強・強いはコール、普通はライブ（死に札2枚以下）ならコール、それ以外はフォールド。</p>
+    <p><b>自分がブリングインの時</b>：伏せ札2枚が違う数字で両方5以下（相手のドアが7以上なら6以下）、死に札3枚以下ならコール。</p>
+    <p><b>ライブカード問題</b>：A〜8のうち自分の手にないランク×4枚から、他の人のアップカードに見えている分を引いた枚数。</p>
+    <p>実戦では相手の傾向やスタックでも変わります。キーボードは 1/2/3 で回答、Enter で次へ。 <button class="reset" id="reset">成績をリセット</button></p>
+  </details>
+</div>
+
+<script>
+{
+const N=8,SUITS=['♣','♦','♥','♠'],RN=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const CAT=['最強（5以下の3枚）','強い（6を含む）','普通（7を含む）','弱い（8を含む）','9以上を含む'];
+let mode='d1',S=null,t0=0,tick=null,answered=false;
+let stats={d1:{n:0,ok:0,st:0,t:0},d2:{n:0,ok:0,st:0,t:0}};
+try{const v=JSON.parse(localStorage.getItem('razzDrill')||'null');if(v&&v.d1&&v.d2)stats=v}catch(e){}
+const save=()=>{try{localStorage.setItem('razzDrill',JSON.stringify(stats))}catch(e){}};
+const $=id=>document.getElementById(id);
+const ri=n=>Math.floor(Math.random()*n);
+function deck(){const d=[];for(let r=1;r<=13;r++)for(let s=0;s<4;s++)d.push({r,s});for(let i=d.length-1;i>0;i--){const j=ri(i+1);[d[i],d[j]]=[d[j],d[i]]}return d}
+function cardHTML(c,cls=''){const red=c.s===1||c.s===2;return `<span class="card${red?' r':''}${cls?' '+cls:''}">${RN[c.r]}<span class="s">${SUITS[c.s]}</span></span>`}
+const higher=(a,b)=>a.r!==b.r?a.r>b.r:a.s>b.s;
+
+function deal(){
+  const d=deck(),hero=ri(N),up=[];
+  for(let i=0;i<N;i++)up.push(d.pop());
+  const downs=[d.pop(),d.pop()];
+  let bi=0;for(let i=1;i<N;i++)if(higher(up[i],up[bi]))bi=i;
+  const order=[];for(let k=1;k<N;k++)order.push((bi+k)%N);
+  const hr=[downs[0].r,downs[1].r,up[hero].r];
+  const need=[1,2,3,4,5,6,7,8].filter(r=>!hr.includes(r));
+  const deadIdx=[];for(let i=0;i<N;i++)if(i!==hero&&need.includes(up[i].r))deadIdx.push(i);
+  return {hero,up,downs,bi,order,hr,need,deadIdx,dead:deadIdx.length};
+}
+
+function grade1(g){
+  const {hr,dead}=g,door=g.up[g.hero].r,hi=Math.max(...hr),pair=new Set(hr).size<3;
+  let lv=hi<=5?0:hi<=8?hi-5:4,why=[];
+  if(!pair){
+    why.push(`手の格：${CAT[lv]}`);
+    if(dead>=4&&lv<4){lv++;why.push(`欲しい低いカードが${dead}枚見えている → 1段階下げて「${CAT[lv]}」`)}
+    else if(dead<=1&&(lv===2||lv===3)){lv--;why.push(`死に札が${dead}枚だけでライブ → 1段階上げて「${CAT[lv]}」`)}
+    else why.push(`死に札 ${dead}枚（補正なし）`);
+  }else why.push('ペアがある（実質2枚の手）');
+  if(g.type==='open'){
+    const rest=g.rest.map(i=>g.up[i].r),low=rest.every(r=>r>door);
+    const restTxt=`まだ行動していない人のドア：${rest.map(r=>RN[r]).join(' ')}`;
+    if(!pair&&lv<=2){why.push('普通以上の手は、前が降りていればコンプリートで入る');return {a:'complete',why}}
+    if(!pair&&lv===3){why.push(restTxt);why.push(low?'自分のドアが全員より低い → 弱い手でもコンプリート':'自分より低いドアが残っている → 弱い手は降りる');return {a:low?'complete':'fold',why}}
+    why.push(restTxt);
+    const st=low&&door<=6;
+    why.push(st?`ドア${RN[door]}が全員より低い → スチールでコンプリート`:'ドアで優位に立てないのでスチール不可 → 降りる');
+    return {a:st?'complete':'fold',why};
+  }
+  const R=g.up[g.raiser].r;
+  if(g.hero===g.bi){
+    const d=g.downs.map(c=>c.r),cap=R>=7?6:5;
+    const ok=d[0]!==d[1]&&Math.max(...d)<=cap&&dead<=3;
+    why.length=0;
+    why.push(`あなたはブリングイン。伏せ札 ${RN[d[0]]}・${RN[d[1]]}、相手のドア ${RN[R]}`);
+    why.push(`伏せ札が両方${cap}以下で違う数字か：${d[0]!==d[1]&&Math.max(...d)<=cap?'はい':'いいえ'}／死に札 ${dead}枚`);
+    why.push(ok?'表は悪いが中身が良くライブ → コールで守る':'守る条件を満たさない → 降りる');
+    return {a:ok?'call':'fold',why};
+  }
+  why.push(`相手（コンプリート）のドア：${RN[R]}`);
+  if(pair){why.push('ペアの手でコンプリートには向かわない → 降りる');return {a:'fold',why}}
+  if(lv<=2&&hi<R){why.push(`自分の3枚すべてが相手のドア${RN[R]}より低い → 3ベットして主導権を取る`);return {a:'raise',why}}
+  if(lv<=1){why.push('強い手なのでコール');return {a:'call',why}}
+  if(lv===2&&dead<=2){why.push('普通の手だがライブ → コール');return {a:'call',why}}
+  why.push('コンプリートに対して続けるには弱い → 降りる');return {a:'fold',why};
+}
+
+function newHand(){
+  let g;
+  for(let t=0;t<200;t++){
+    g=deal();
+    if(mode==='d2')break;
+    const pos=g.hero===g.bi?-1:g.order.indexOf(g.hero);
+    const wantOpen=Math.random()<.55;
+    if(wantOpen&&pos>=0){g.type='open';g.folded=g.order.slice(0,pos);g.rest=[...g.order.slice(pos+1),g.bi];break}
+    if(!wantOpen){
+      const before=pos<0?g.order:g.order.slice(0,pos);
+      const cand=before.filter(i=>g.up[i].r<=8);
+      if(!cand.length)continue;
+      g.type='facing';g.raiser=cand[ri(cand.length)];
+      g.folded=before.filter(i=>i!==g.raiser);g.rest=pos<0?[]:g.order.slice(pos+1);break;
+    }
+  }
+  S=g;answered=false;render();
+  t0=performance.now();clearInterval(tick);tick=setInterval(()=>{$('timer').textContent=((performance.now()-t0)/1000).toFixed(1)+' 秒'},100);
+}
+
+function render(reveal){
+  const g=S;
+  $('seats').innerHTML=g.up.map((c,i)=>{
+    if(i===g.hero)return '';
+    let tag='',cls='';
+    if(i===g.bi)tag='<span class="tag bi">ブリングイン</span>';
+    if(mode==='d1'){
+      if(g.folded&&g.folded.includes(i)){cls=' fold';tag='<span class="tag">フォールド</span>'}
+      if(g.type==='facing'&&i===g.raiser)tag='<span class="tag raise">コンプリート</span>';
+      else if(g.rest&&g.rest.includes(i)&&i!==g.bi)tag='<span class="tag">未行動</span>';
+    }
+    const dead=reveal&&g.deadIdx.includes(i)?'dead':'';
+    return `<div class="seat${cls}"><div>席${i+1}</div>${cardHTML(c,dead)}<div>${tag}</div></div>`;
+  }).join('');
+  $('hand').innerHTML=cardHTML(g.downs[0],'down')+cardHTML(g.downs[1],'down')+cardHTML(g.up[g.hero]);
+  $('heroLbl').textContent=`あなた（席${g.hero+1}${g.hero===g.bi?'・ブリングイン':''}）`;
+  if(reveal)return;
+  $('fb').innerHTML='';
+  if(mode==='d1'){
+    $('qTitle').textContent=g.type==='open'?'前は全員フォールド。どうする？':(g.hero===g.bi?'あなたはブリングイン。コンプリートされた。どうする？':'前でコンプリートが入った。どうする？');
+    $('qText').textContent='左の2枚が伏せ札、右端があなたのドアカード。';
+    const opts=g.type==='open'?[['complete','コンプリート'],['fold','フォールド']]:(g.hero===g.bi?[['call','コール'],['fold','フォールド']]:[['raise','3ベット'],['call','コール'],['fold','フォールド']]);
+    $('btns').innerHTML=opts.map(([k,l],i)=>`<button data-k="${k}">${i+1}. ${l}</button>`).join('');
+  }else{
+    const ans=4*g.need.length-g.dead;
+    const set=new Set([ans]);while(set.size<4){const v=ans+[-3,-2,-1,1,2,3][ri(6)];if(v>=0)set.add(v)}
+    const vals=[...set].sort((a,b)=>a-b);
+    g.ans=ans;
+    $('qTitle').textContent='欲しい低いカードは、あと何枚残っている？';
+    $('qText').textContent='A〜8のうち、あなたの手にないランクの残り枚数（他の人のアップカードに見えている分を引く）。';
+    $('btns').innerHTML=vals.map((v,i)=>`<button data-k="${v}">${i+1}. ${v}枚</button>`).join('');
+  }
+}
+
+function answer(k){
+  if(answered)return;answered=true;clearInterval(tick);
+  const sec=(performance.now()-t0)/1000,g=S,st=stats[mode];
+  let right,why,correctKey;
+  if(mode==='d1'){const r=grade1(g);correctKey=r.a;why=r.why;right=k===r.a}
+  else{
+    correctKey=String(g.ans);right=k===correctKey;
+    const seen=g.deadIdx.map(i=>RN[g.up[i].r]);
+    why=[`必要なランク：${g.need.map(r=>RN[r]).join(' ')}（${g.need.length}種 × 4枚 = ${4*g.need.length}枚）`,
+         `他の人のアップカードに見えている：${seen.length?seen.join(' '):'なし'}（${g.dead}枚、金枠）`,
+         `残り：${4*g.need.length} − ${g.dead} = ${g.ans}枚`];
+  }
+  st.n++;st.t+=sec;if(right){st.ok++;st.st++}else st.st=0;save();
+  document.querySelectorAll('#btns button').forEach(b=>{b.disabled=true;if(b.dataset.k===correctKey)b.classList.add('right');else if(b.dataset.k===k)b.classList.add('wrong')});
+  render(true);
+  const lab=$('btns').querySelector(`[data-k="${correctKey}"]`).textContent.replace(/^\d\. /,'');
+  $('fb').innerHTML=`<div class="fb ${right?'ok':'ng'}"><strong>${right?'正解':'不正解'}</strong>　正解は「${lab}」<span class="time">　${sec.toFixed(1)} 秒${sec<=3?'（3秒以内）':''}</span><ul>${why.map(w=>`<li>${w}</li>`).join('')}</ul></div><button class="next" id="next">次の問題（Enter）</button>`;
+  $('next').onclick=newHand;showStats();
+}
+
+function showStats(){
+  const s=stats[mode],pct=s.n?Math.round(s.ok/s.n*100):0,avg=s.n?(s.t/s.n).toFixed(1):'–';
+  $('stats').innerHTML=`<div>正答率<b>${pct}%</b></div><div>回答数<b>${s.n}</b></div><div>連続正解<b>${s.st}</b></div><div>平均<b>${avg}秒</b></div>`;
+}
+function setMode(m){mode=m;$('t1').setAttribute('aria-selected',m==='d1');$('t2').setAttribute('aria-selected',m==='d2');showStats();newHand()}
+$('t1').onclick=()=>setMode('d1');$('t2').onclick=()=>setMode('d2');
+$('btns').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(b.dataset.k)};
+$('reset').onclick=()=>{stats[mode]={n:0,ok:0,st:0,t:0};save();showStats()};
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&answered){e.preventDefault();newHand();return}
+  const n=+e.key;if(n>=1&&n<=4&&!answered){const b=$('btns').querySelectorAll('button')[n-1];if(b)answer(b.dataset.k)}
+});
+showStats();newHand();
+}
+</script>
