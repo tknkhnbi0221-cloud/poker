@@ -1,5 +1,5 @@
 <title>Razz 3rd ハンドレンジ</title>
-<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetのスターティングハンドを、一番高いカードごとの三角形のグリッドで色分けして見せるレンジ表。状況（最初に参加・コンプリートに対して・スチール位置からのコンプリートに対して）と、死に札・重複の枚数を変えると、参加できるハンドの範囲が広がったり狭まったりする。ホールデムのハンドレンジ表に似た、階段状に並ぶヒートマップ。">
+<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetのスターティングハンドを、一番高いカードごとの三角形のグリッドで色分けして見せるレンジ表。状況（最初に参加・コンプリートに対して・スチール位置からのコンプリートに対して）と、死に札・重複の枚数を変えると、参加できるハンドの範囲が広がったり狭まったりする。ホールデムのハンドレンジ表に似た、階段状に並ぶヒートマップ。アップカードごとに伏せ札2枚の表で見る切り替えもある。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
@@ -36,6 +36,8 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 .c.x{background:transparent;cursor:default}
 .c.h{font:700 12px/var(--cs) "Roboto Slab",serif;color:var(--mut);background:transparent;cursor:default;text-align:center}
 .c.sel{outline:3px solid var(--ink);outline-offset:1px}
+.c{position:relative}
+.c.u::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--ink);opacity:.55}
 .c.p{background-image:repeating-linear-gradient(45deg,#0000 0 4px,#0002 4px 6px)}
 .info{position:sticky;bottom:0;margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
 .info .hand{font:700 26px/1 "Roboto Slab",serif;white-space:nowrap}
@@ -47,7 +49,7 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 
 <div class="band">
   <h1>Razz 3rd ハンドレンジ</h1>
-  <p class="lede">一番高いカードごとに三角形を1つ置いた表です。行が2番目に高いカード、列が一番低いカード。セルを押すと、そのハンドの勝率と判断が出ます。</p>
+  <p class="lede">一番高いカードごと、またはアップカード（ドア）ごとに三角形を1つ置いた表です。前者は行が2番目に高いカード・列が一番低いカード、後者は行と列が伏せ札2枚。セルを押すと、そのハンドの勝率と判断が出ます。</p>
 
   <div class="ctl">
     <div class="sl">状況
@@ -56,6 +58,12 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
         <button data-v="face" aria-pressed="false">コンプリートに対して</button>
         <button data-v="steal" aria-pressed="false">スチール位置のコンプリートに対して</button>
         <button data-v="eq" aria-pressed="false">勝率だけ</button>
+      </div>
+    </div>
+    <div class="sl">まとめ方
+      <div class="seg" id="grp">
+        <button data-v="top" aria-pressed="true">一番高いカードごと</button>
+        <button data-v="door" aria-pressed="false">アップカードごと</button>
       </div>
     </div>
     <label class="sl">死に札（自分の欲しいA〜8が他人の表に）<span><b id="dv">0</b>枚 × −1.0%</span><input type="range" id="dead" min="0" max="6" value="0"></label>
@@ -69,6 +77,7 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 
   <div class="notes">
     <p>勝率は、「3枚とも8以下」のレンジを相手にヘッズアップで7th Streetまで行った時の値です（モンテカルロ法で1万回ずつ計算）。補正は全ハンドに同じ枚数を当てはめた目安です。実際は、ハンドごとに欲しいカードが違うので枚数も変わります。</p>
+    <p>アップカードごとの表では、勝率は同じ3枚なら表の札に関係なく同じですが、点の付いたセル（一番高いカードが表に出ている手）は見た目が弱く、スチールや主導権では不利です。（3-8)/2 は (3-2)/8 よりずっと強い形です（PokerNews）。</p>
     <p>斜線のセルはペアを含む手です。「最初に参加」の黄色は、後ろに7以下のドアが1人以下ならコンプリート、2人以上なら降りる帯です。ここより下の手も、ドアが低くて後ろが全員9以上ならスチールできます。</p>
   </div>
 </div>
@@ -79,7 +88,7 @@ const EQ=[126,311,309,312,307,301,299,279,247,208,171,141,119,312,555,555,553,53
 const RN=['','A','2','3','4','5','6','7','8','9','T','J','Q','K'];
 const idx={};{let i=0;for(let a=1;a<=13;a++)for(let b=a;b<=13;b++)for(let c=b;c<=13;c++)idx[a+','+b+','+c]=i++;}
 const base=(a,b,c)=>EQ[idx[a+','+b+','+c]]/10;
-let sit='open',sel=null;
+let sit='open',sel=null,grp='top';
 const $=id=>document.getElementById(id);
 const ACT={
   open:e=>e>=47?[2,'コンプリート']:e>=42?[1,'条件付きでコンプリート']:[0,'フォールド（スチールのみ）'],
@@ -90,12 +99,35 @@ const LEG={open:[[2,'コンプリート（47%以上）'],[1,'条件付き（42�
 const COL=['var(--a0)','var(--a1)','var(--a2)','var(--a3)'];
 function eqColor(e){const t=Math.max(0,Math.min(1,(e-28)/28));return `color-mix(in oklab,var(--a3) ${Math.round(t*100)}%,var(--a0))`}
 function adj(){return -1.0*+$('dead').value+2.4*+$('dup').value}
+function cellBtn(r3,A,extra){
+  const s3=r3.slice().sort((x,y)=>x-y),[a,b,c]=s3,e=base(a,b,c)+A,pair=a===b||b===c;
+  let bg,k=-1;if(sit==='eq')bg=eqColor(e);else{k=ACT[sit](e)[0];bg=COL[k]}
+  const id=a+','+b+','+c+(extra.door?','+extra.door:'');
+  return {k,html:`<button class="c${pair?' p':''}${extra.up?' u':''}${sel===id?' sel':''}" style="background-color:${bg}" data-h="${id}" aria-label="${RN[c]}-${RN[b]}-${RN[a]}"></button>`};
+}
+function drawDoor(A){
+  let html='';
+  for(let d=1;d<=13;d++){
+    let cnt=0,cells='<span class="c h"></span>'+Array.from({length:13},(_,i)=>`<span class="c h">${RN[i+1]}</span>`).join('');
+    for(let y=13;y>=1;y--){
+      cells+=`<span class="c h">${RN[y]}</span>`;
+      for(let x=1;x<=13;x++){
+        if(x>y){cells+='<span class="c x"></span>';continue}
+        if([x,y,d].filter(r=>r===d).length>=4){cells+='<span class="c x"></span>';continue}
+        const r=cellBtn([x,y,d],A,{door:d,up:d>y});if(r.k>0)cnt++;cells+=r.html;
+      }
+    }
+    html+=`<div class="tri"><h3>アップ ${RN[d]}${sit==='eq'?'':`<small>参加 ${cnt}/91</small>`}</h3><div class="g" style="grid-template-columns:repeat(14,var(--cs))">${cells}</div></div>`;
+  }
+  return html;
+}
 function draw(){
   $('dv').textContent=$('dead').value;$('pv').textContent=$('dup').value;
-  const W=$('stairs').clientWidth,cs=Math.max(18,Math.min(30,Math.floor((W-14*2)/14)-2));
+  const W=$('stairs').clientWidth,cs=grp==='door'?Math.max(18,Math.min(26,Math.floor(W/14)-2)):Math.max(18,Math.min(30,Math.floor((W-14*2)/14)-2));
   document.documentElement.style.setProperty('--cs',cs+'px');
   const A=adj();let html='';
-  for(let c=5;c<=13;c++){
+  if(grp==='door'){html=drawDoor(A);}
+  else for(let c=5;c<=13;c++){
     let cnt=0,cells='<span class="c h"></span>'+Array.from({length:c},(_,i)=>`<span class="c h">${RN[i+1]}</span>`).join('');
     for(let b=c;b>=1;b--){
       cells+=`<span class="c h">${RN[b]}</span>`;
@@ -111,17 +143,19 @@ function draw(){
     html+=`<div class="tri"><h3>${RN[c]}ハイ${sit==='eq'?'':`<small>参加 ${cnt}/${tot}</small>`}</h3><div class="g" style="grid-template-columns:repeat(${c+1},var(--cs))">${cells}</div></div>`;
   }
   $('stairs').innerHTML=html;
-  $('legend').innerHTML=sit==='eq'?'<span><i style="background:var(--a0)"></i>28%以下</span><span><i style="background:'+eqColor(42)+'"></i>42%</span><span><i style="background:var(--a3)"></i>56%</span>':LEG[sit].map(([k,l])=>`<span><i style="background:${COL[k]}"></i>${l}</span>`).join('')+'<span><i style="background:var(--a2);background-image:repeating-linear-gradient(45deg,#0000 0 4px,#0003 4px 6px)"></i>ペアを含む</span>';
+  $('legend').innerHTML=sit==='eq'?'<span><i style="background:var(--a0)"></i>28%以下</span><span><i style="background:'+eqColor(42)+'"></i>42%</span><span><i style="background:var(--a3)"></i>56%</span>':LEG[sit].map(([k,l])=>`<span><i style="background:${COL[k]}"></i>${l}</span>`).join('')+'<span><i style="background:var(--a2);background-image:repeating-linear-gradient(45deg,#0000 0 4px,#0003 4px 6px)"></i>ペアを含む</span>'+(grp==='door'?'<span><i style="background:var(--a2);position:relative;box-shadow:inset 0 0 0 5px var(--a2),inset 0 0 0 8px color-mix(in srgb,var(--ink) 55%,var(--a2))"></i>一番高いカードが表に出ている（見た目が弱い）</span>':'');
   showInfo();
 }
 function showInfo(){
   if(!sel){$('info').innerHTML='<span class="num">セルを押すとハンドの詳細が出ます</span>';return}
-  const [a,b,c]=sel.split(',').map(Number),b0=base(a,b,c),A=adj(),e=b0+A;
+  const [a,b,c,dr]=sel.split(',').map(Number),b0=base(a,b,c),A=adj(),e=b0+A;
+  const hole=dr?[a,b,c]:null;if(hole)hole.splice(hole.indexOf(dr),1);
   const rows=['open','face','steal'].map(s=>`${{open:'最初に参加',face:'コンプリートに対して',steal:'スチール位置に対して'}[s]}：<b>${ACT[s](e)[1]}</b>`).join('　');
-  $('info').innerHTML=`<span class="hand">${RN[c]}-${RN[b]}-${RN[a]}</span><span class="act">推定 ${e.toFixed(1)}%</span><span class="num">基本 ${b0.toFixed(1)}%　補正 ${A>=0?'+':''}${A.toFixed(1)}%</span><span class="num" style="flex-basis:100%">${rows}</span>`;
+  $('info').innerHTML=`<span class="hand">${dr?`(${RN[hole[1]]} ${RN[hole[0]]}) ${RN[dr]}`:`${RN[c]}-${RN[b]}-${RN[a]}`}</span><span class="act">推定 ${e.toFixed(1)}%</span><span class="num">基本 ${b0.toFixed(1)}%　補正 ${A>=0?'+':''}${A.toFixed(1)}%</span><span class="num" style="flex-basis:100%">${rows}${dr&&dr===c&&dr>Math.max(...hole)?'<br>一番高いカードが表に出ているので見た目が弱く、スチールや主導権を取る力は落ちます。':''}${dr&&dr<=5&&dr<c?'<br>表が低いカードで中身が隠れているので、同じ勝率でも主導権を取りやすい形です。':''}</span>`;
 }
 $('stairs').addEventListener('click',e=>{const t=e.target.closest('button[data-h]');if(!t)return;sel=t.dataset.h;draw()});
 $('sit').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;sit=t.dataset.v;document.querySelectorAll('#sit button').forEach(x=>x.setAttribute('aria-pressed',x===t));draw()});
+$('grp').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;grp=t.dataset.v;sel=null;document.querySelectorAll('#grp button').forEach(x=>x.setAttribute('aria-pressed',x===t));draw()});
 $('dead').oninput=draw;$('dup').oninput=draw;
 sel='1,3,7';
 const ro=new ResizeObserver(draw);ro.observe($('stairs'));
