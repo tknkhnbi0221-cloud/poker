@@ -1,5 +1,5 @@
 <title>Razz 3rd ドリル</title>
-<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetを反復練習するドリル。ランダムに配られた自分の3枚と他プレイヤーのアップカードを見て、参加判断（コンプリート・リンプ・3ベット・コール・フォールド）や、自分に必要な低いカードの残り枚数を答え、その場で答え合わせと、シミュレーションによる推定エクイティつきの解説が出る。緑のフェルトのカードテーブル風の練習ツール。">
+<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetを反復練習するドリル。ランダムに配られた自分の3枚と他プレイヤーのアップカードを見て、参加判断（コンプリート・リンプ・3ベット・コール・フォールド。判断が分かれやすいきわどい問題だけに絞ることもできる）や、自分に必要な低いカードの残り枚数を答え、その場で答え合わせと、シミュレーションによる推定エクイティつきの解説が出る。緑のフェルトのカードテーブル風の練習ツール。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
@@ -21,6 +21,8 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 .stats b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
 .tabs{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .tabs button{font:inherit;font-weight:700;padding:10px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:44px}
+.hardsw{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin-left:auto;min-height:44px}
+.hardsw input{width:20px;height:20px;accent-color:var(--felt)}
 .tabs button[aria-selected=true]{background:var(--felt);color:#fff;border-color:var(--felt)}
 .felt{margin-top:14px;background:radial-gradient(120% 90% at 50% 0%,var(--felt),var(--felt2));border-radius:28px;padding:18px clamp(12px,3vw,28px) 22px;color:#eef6f0;box-shadow:inset 0 0 0 6px #0003}
 .seats{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
@@ -73,6 +75,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--ink)}
   <div class="tabs" role="tablist">
     <button id="t1" role="tab" aria-selected="true">① 参加判断</button>
     <button id="t2" role="tab" aria-selected="false">② ライブカード</button>
+    <label class="hardsw"><input type="checkbox" id="hard"> きわどい問題だけ出す</label>
   </div>
 
   <div class="felt">
@@ -97,6 +100,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--ink)}
     <p><b>コンプリートされた時</b>：コンプリートした人の後ろに3人以下しかいなければ「スチール位置」と見なす。52%以上は3ベット。45%以上は、スチール位置なら3ベット、そうでなければコール（3枚とも相手のドアより低ければ3ベットも可）。42〜45%はスチール位置ならコール。それ以外は降りる。</p>
     <p><b>自分がブリングインの時</b>：スチール位置からのコンプリートで、伏せ札2枚が違う数字で両方5以下、死に札と重複の補正が −2% 以上ならコール。それ以外は降りる。</p>
     <p><b>ライブカード問題</b>：A〜8のうち自分の手にないランク×4枚から、他の人のアップカードに見えている分を引いた枚数。</p>
+    <p><b>きわどい問題</b>：推定エクイティがしきい値（52・47・45・42%）の±1.5%以内の手、後ろの低いドアの人数で答えが変わる手、スチールするか迷う低いドア、ブリングインで伏せ札が6以下の手、スチール位置からのコンプリートに40〜47%の手だけを出します。</p>
     <p>実戦では相手の傾向やスタックでも変わります。キーボードは 1/2/3 で回答、Enter で次へ。 <button class="reset" id="reset">成績をリセット</button></p>
   </details>
 </div>
@@ -105,7 +109,8 @@ details summary{cursor:pointer;font-weight:700;color:var(--ink)}
 {
 const N=8,SUITS=['♣','♦','♥','♠'],RN=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const CAT=['最強（5以下の3枚）','強い（6を含む）','普通（7を含む）','弱い（8を含む）','9以上を含む'];
-let mode='d1',S=null,t0=0,tick=null,answered=false;
+let mode='d1',S=null,t0=0,tick=null,answered=false,hard=true;
+try{hard=localStorage.getItem('razzHard')!=='0'}catch(e){}
 let stats={d1:{n:0,ok:0,st:0,t:0},d2:{n:0,ok:0,st:0,t:0}};
 try{const v=JSON.parse(localStorage.getItem('razzDrill')||'null');if(v&&v.d1&&v.d2)stats=v}catch(e){}
 const save=()=>{try{localStorage.setItem('razzDrill',JSON.stringify(stats))}catch(e){}};
@@ -135,6 +140,22 @@ const hn=hr=>hr.slice().sort((x,y)=>y-x).map(r=>RN[r]).join('-');
 function estimate(g){
   const base=baseEq(g.hr),est=base-1.0*g.dead+2.4*g.dup;
   return {base,est:Math.round(est*10)/10};
+}
+function hardCat(g){
+  const {est}=estimate(g),door=g.up[g.hero].r,near=(...t)=>Math.min(...t.map(x=>Math.abs(est-x)))<=1.5;
+  if(g.type==='open'){
+    const rest=g.rest.map(i=>g.up[i].r),lowBehind=rest.filter(r=>r<=7).length;
+    if(est>=42&&est<47&&lowBehind>=1&&lowBehind<=2)return 'open';
+    if(near(47,42))return 'open';
+    if(est<42&&door<=6){
+      const small=g.hr.filter(r=>r<=6).length,dec=rest.filter(r=>r<9).length,lower=rest.filter(r=>r<=door).length;
+      if(est>=28&&(dec===1||(small===1&&lower===0)||(small>=2&&lower===1)))return 'steal';
+    }
+    return null;
+  }
+  if(g.hero===g.bi){const d=g.downs.map(c=>c.r);return d[0]!==d[1]&&Math.max(...d)<=6?'bi':null}
+  if(g.after<=3&&est>=40&&est<47)return 'facing';
+  return near(52,45,42)?'facing':null;
 }
 function grade1(g){
   const {hr,dead,dup}=g,door=g.up[g.hero].r,{base,est}=estimate(g),why=[];
@@ -175,20 +196,20 @@ function grade1(g){
 }
 
 function newHand(){
-  let g;
-  for(let t=0;t<200;t++){
+  let g;const tgt=['open','open','open','steal','steal','facing','facing','facing','bi'][ri(9)];
+  for(let t=0;t<20000;t++){
     g=deal();
     if(mode==='d2')break;
     const pos=g.hero===g.bi?-1:g.order.indexOf(g.hero);
-    const wantOpen=Math.random()<.55;
-    if(wantOpen&&pos>=0){g.type='open';g.folded=g.order.slice(0,pos);g.rest=[...g.order.slice(pos+1),g.bi];break}
+    const wantOpen=hard?(tgt==='open'||tgt==='steal'):Math.random()<.55;
+    if(wantOpen&&pos>=0){g.type='open';g.folded=g.order.slice(0,pos);g.rest=[...g.order.slice(pos+1),g.bi];if(!hard||(hardCat(g)===tgt||t>4000&&hardCat(g)))break;continue}
     if(!wantOpen){
       const before=pos<0?g.order:g.order.slice(0,pos);
       const cand=before.filter(i=>g.up[i].r<=8);
       if(!cand.length)continue;
       g.type='facing';g.raiser=cand[ri(cand.length)];
       g.folded=before.filter(i=>i!==g.raiser);g.rest=pos<0?[]:g.order.slice(pos+1);
-      g.after=g.order.length-g.order.indexOf(g.raiser);break;
+      g.after=g.order.length-g.order.indexOf(g.raiser);if(!hard||(hardCat(g)===tgt||t>4000&&hardCat(g)))break;
     }
   }
   S=g;answered=false;render();
@@ -255,6 +276,7 @@ function showStats(){
   $('stats').innerHTML=`<div>正答率<b>${pct}%</b></div><div>回答数<b>${s.n}</b></div><div>連続正解<b>${s.st}</b></div><div>平均<b>${avg}秒</b></div>`;
 }
 function setMode(m){mode=m;$('t1').setAttribute('aria-selected',m==='d1');$('t2').setAttribute('aria-selected',m==='d2');showStats();newHand()}
+$('hard').checked=hard;$('hard').onchange=e=>{hard=e.target.checked;try{localStorage.setItem('razzHard',hard?'1':'0')}catch(x){}if(mode==='d1')newHand()};
 $('t1').onclick=()=>setMode('d1');$('t2').onclick=()=>setMode('d2');
 $('btns').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)answer(b.dataset.k)};
 $('reset').onclick=()=>{stats[mode]={n:0,ok:0,st:0,t:0};save();showStats()};
