@@ -1,5 +1,5 @@
 <title>Razz 3rd ドリル</title>
-<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetを反復練習するドリル。ランダムに配られた自分の3枚と他プレイヤーのアップカードを見て、参加判断（コンプリート・コール・フォールド）や、自分に必要な低いカードの残り枚数を答え、その場で答え合わせと解説が出る。緑のフェルトのカードテーブル風の練習ツール。">
+<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetを反復練習するドリル。ランダムに配られた自分の3枚と他プレイヤーのアップカードを見て、参加判断（コンプリート・リンプ・3ベット・コール・フォールド）や、自分に必要な低いカードの残り枚数を答え、その場で答え合わせと、シミュレーションによる推定エクイティつきの解説が出る。緑のフェルトのカードテーブル風の練習ツール。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
@@ -39,6 +39,7 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 .hand .card .s{font-size:22px}
 .card.down::after{content:"伏";position:absolute;top:-8px;right:-8px;font:700 11px/1 "Zen Kaku Gothic New",sans-serif;background:#123;color:#fff;border-radius:999px;padding:4px 5px}
 .card.dead{outline:3px solid var(--brass);outline-offset:2px}
+.card.dup{outline:3px solid #7fd3ff;outline-offset:2px}
 .q{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px clamp(14px,3vw,24px)}
 .q h2{font-size:19px;margin:0 0 4px}
 .q p{margin:4px 0;color:var(--mut);font-size:15px}
@@ -91,11 +92,10 @@ details summary{cursor:pointer;font-weight:700;color:var(--ink)}
 
   <details>
     <summary>判定ルール（簡略化した目安）</summary>
-    <p><b>ハンドの格</b>：5以下の3枚＝最強、6を含む＝強い、7を含む＝普通、8を含む＝弱い、9以上やペア＝降りる候補。</p>
-    <p><b>ライブカード補正</b>：自分の持っていないA〜8が他の人のアップカードに4枚以上見えていたら1段階下げ、1枚以下なら（普通・弱いの手は）1段階上げる。</p>
-    <p><b>誰も参加していない時</b>：最強〜普通はコンプリート。弱い手は、自分のドアカードがまだ行動していない全員（ブリングイン含む）より低い時だけコンプリート。9以上やペアの手は、それに加えてドアカードが6以下ならスチールでコンプリート。</p>
-    <p><b>コンプリートされた時</b>：普通以上で、自分の3枚すべてが相手のドアカードより低ければ3ベット。最強・強いはコール、普通はライブ（死に札2枚以下）ならコール、それ以外はフォールド。</p>
-    <p><b>自分がブリングインの時</b>：伏せ札2枚が違う数字で両方5以下（相手のドアが7以上なら6以下）、死に札3枚以下ならコール。</p>
+    <p><b>推定エクイティ</b>：自分の3枚の基本エクイティ（「3枚とも8以下」のレンジ相手にヘッズアップで最後まで行った時の勝率。モンテカルロ法で計算）から、死に札（自分が持っていないA〜8が他人の表に出ている）1枚につき −1.0%、重複（自分と同じランクのA〜8が他人の表に出ている）1枚につき +2.4% で補正。答え合わせでは死に札を金色、重複を水色の枠で表示。</p>
+    <p><b>誰も参加していない時</b>：47%以上はコンプリート（後ろに7以下のドアが3人以上ならリンプも可）。42〜47%は、後ろの7以下のドアが1人以下か、自分のドアが一番低ければコンプリート、それ以外は降りる。42%未満は、ドア6以下で後ろが全員9以上、またはドア6以下で6以下が2枚以上あり自分のドアが一番低い時だけスチール。</p>
+    <p><b>コンプリートされた時</b>：コンプリートした人の後ろに3人以下しかいなければ「スチール位置」と見なす。52%以上は3ベット。45%以上は、スチール位置なら3ベット、そうでなければコール（3枚とも相手のドアより低ければ3ベットも可）。42〜45%はスチール位置ならコール。それ以外は降りる。</p>
+    <p><b>自分がブリングインの時</b>：スチール位置からのコンプリートで、伏せ札2枚が違う数字で両方5以下、死に札と重複の補正が −2% 以上ならコール。それ以外は降りる。</p>
     <p><b>ライブカード問題</b>：A〜8のうち自分の手にないランク×4枚から、他の人のアップカードに見えている分を引いた枚数。</p>
     <p>実戦では相手の傾向やスタックでも変わります。キーボードは 1/2/3 で回答、Enter で次へ。 <button class="reset" id="reset">成績をリセット</button></p>
   </details>
@@ -124,44 +124,54 @@ function deal(){
   const hr=[downs[0].r,downs[1].r,up[hero].r];
   const need=[1,2,3,4,5,6,7,8].filter(r=>!hr.includes(r));
   const deadIdx=[];for(let i=0;i<N;i++)if(i!==hero&&need.includes(up[i].r))deadIdx.push(i);
-  return {hero,up,downs,bi,order,hr,need,deadIdx,dead:deadIdx.length};
+  const dupIdx=[];for(let i=0;i<N;i++)if(i!==hero&&up[i].r<=8&&hr.includes(up[i].r))dupIdx.push(i);
+  return {hero,up,downs,bi,order,hr,need,deadIdx,dead:deadIdx.length,dupIdx,dup:dupIdx.length};
 }
 
+const EQ=[127,308,312,310,313,302,287,274,249,206,167,143,112,312,555,554,552,543,515,482,417,360,331,304,304,308,562,545,529,515,473,420,373,341,306,291,317,545,539,523,467,415,367,325,295,293,297,534,505,471,409,371,338,302,282,293,491,458,413,351,320,298,284,285,438,394,344,314,285,276,268,374,329,295,273,254,237,298,262,237,230,206,226,207,196,165,169,158,137,132,108,122,308,316,305,297,292,271,241,208,172,137,120,315,549,549,539,524,485,417,367,328,314,290,307,540,532,518,468,417,363,327,314,299,298,532,500,465,415,370,325,300,292,289,501,460,402,366,324,293,282,291,436,399,349,319,287,278,266,365,333,293,266,259,244,301,263,239,221,205,225,206,202,166,169,160,131,129,113,125,311,304,292,282,266,237,209,171,143,121,307,546,536,522,481,422,364,332,301,292,303,521,506,464,414,359,324,303,296,303,498,448,411,369,332,296,292,291,427,392,346,311,279,279,263,368,329,291,271,262,236,292,260,242,231,203,230,208,186,168,168,167,131,131,112,124,306,305,287,274,251,213,169,141,124,308,521,499,469,419,375,321,303,295,301,483,457,413,367,318,298,284,286,429,394,349,312,282,273,267,383,319,292,264,257,245,302,264,234,228,202,222,202,191,168,167,156,131,125,107,128,297,294,271,241,208,171,136,116,290,489,437,399,357,317,295,289,284,425,400,347,298,281,283,256,364,324,279,261,252,238,295,260,231,220,197,231,208,189,170,171,159,138,124,110,119,285,262,242,207,168,141,116,283,415,390,337,297,277,271,257,355,320,281,265,247,237,281,257,235,222,195,221,197,195,163,167,160,130,124,112,119,250,231,198,164,132,118,248,351,316,271,253,235,242,290,254,227,221,207,219,195,194,166,164,156,129,118,106,107,220,194,159,128,103,227,276,247,221,205,192,209,190,180,153,160,146,122,119,98,104,181,159,125,108,184,213,181,174,153,149,142,120,106,93,91,143,111,89,134,138,125,103,98,78,69,96,68,87,78,63,47,46,42,20];
+const eqIdx={};{let i=0;for(let a=1;a<=13;a++)for(let b=a;b<=13;b++)for(let c=b;c<=13;c++)eqIdx[a+','+b+','+c]=i++;}
+const baseEq=hr=>{const s=hr.slice().sort((x,y)=>x-y);return EQ[eqIdx[s.join(',')]]/10};
+const hn=hr=>hr.slice().sort((x,y)=>y-x).map(r=>RN[r]).join('-');
+function estimate(g){
+  const base=baseEq(g.hr),est=base-1.0*g.dead+2.4*g.dup;
+  return {base,est:Math.round(est*10)/10};
+}
 function grade1(g){
-  const {hr,dead}=g,door=g.up[g.hero].r,hi=Math.max(...hr),pair=new Set(hr).size<3;
-  let lv=hi<=5?0:hi<=8?hi-5:4,why=[];
-  if(!pair){
-    why.push(`手の格：${CAT[lv]}`);
-    if(dead>=4&&lv<4){lv++;why.push(`欲しい低いカードが${dead}枚見えている → 1段階下げて「${CAT[lv]}」`)}
-    else if(dead<=1&&(lv===2||lv===3)){lv--;why.push(`死に札が${dead}枚だけでライブ → 1段階上げて「${CAT[lv]}」`)}
-    else why.push(`死に札 ${dead}枚（補正なし）`);
-  }else why.push('ペアがある（実質2枚の手）');
+  const {hr,dead,dup}=g,door=g.up[g.hero].r,{base,est}=estimate(g),why=[];
+  why.push(`${hn(hr)} の基本エクイティ ${base.toFixed(1)}%（3枚8以下のレンジ相手・ヘッズアップ）`);
+  why.push(`死に札 ${dead}枚 × −1.0、重複 ${dup}枚 × +2.4 → 推定 ${est.toFixed(1)}%`);
   if(g.type==='open'){
-    const rest=g.rest.map(i=>g.up[i].r),low=rest.every(r=>r>door);
-    const restTxt=`まだ行動していない人のドア：${rest.map(r=>RN[r]).join(' ')}`;
-    if(!pair&&lv<=2){why.push('普通以上の手は、前が降りていればコンプリートで入る');return {a:'complete',why}}
-    if(!pair&&lv===3){why.push(restTxt);why.push(low?'自分のドアが全員より低い → 弱い手でもコンプリート':'自分より低いドアが残っている → 弱い手は降りる');return {a:low?'complete':'fold',why}}
-    why.push(restTxt);
-    const st=low&&door<=6;
-    why.push(st?`ドア${RN[door]}が全員より低い → スチールでコンプリート`:'ドアで優位に立てないのでスチール不可 → 降りる');
-    return {a:st?'complete':'fold',why};
+    const rest=g.rest.map(i=>g.up[i].r),allHigher=rest.every(r=>r>door),lowBehind=rest.filter(r=>r<=7).length;
+    why.push(`まだ行動していない人のドア：${rest.map(r=>RN[r]).join(' ')}（7以下 ${lowBehind}人）`);
+    if(est>=47){why.push('47%以上（7ロー以上相当）→ 前が降りていればコンプリート');if(lowBehind>=3)why.push('後ろに低いドアが3人以上いるので、リンプも可（トーナメント向き）');return {a:lowBehind>=3?['complete','limp']:['complete'],why}}
+    if(est>=42){
+      const ok=allHigher||lowBehind<=1;
+      why.push(ok?'42〜47%（8ロー級）。後ろの低いドアが1人以下 → コンプリート':'42〜47%（8ロー級）だが後ろに低いドアが2人以上 → 降りる（3人以上ならリンプも可）');
+      return {a:ok?['complete']:(lowBehind>=3?['fold','limp']:['fold']),why};
+    }
+    const small=hr.filter(r=>r<=6).length;
+    if(door<=6&&rest.every(r=>r>=9)){why.push(`手は弱いが、ドア${RN[door]}で後ろが全員9以上 → スチールでコンプリート`);return {a:['complete'],why}}
+    if(door<=6&&small>=2&&allHigher){why.push(`低い2枚（ドア含む）があり、ドア${RN[door]}が後ろ全員より低い → スチールでコンプリート`);return {a:['complete'],why}}
+    why.push('42%未満で、スチールの条件（低いドア＋後ろが高いドア）もない → 降りる');return {a:['fold'],why};
   }
-  const R=g.up[g.raiser].r;
+  const R=g.up[g.raiser].r,steal=g.after<=3;
+  why.push(`コンプリートしたドア：${RN[R]}、その後ろにいた人数 ${g.after}人（${steal?'スチールしやすい位置':'早い位置＝強いレンジ'}）`);
   if(g.hero===g.bi){
-    const d=g.downs.map(c=>c.r),cap=R>=7?6:5;
-    const ok=d[0]!==d[1]&&Math.max(...d)<=cap&&dead<=3;
-    why.length=0;
-    why.push(`あなたはブリングイン。伏せ札 ${RN[d[0]]}・${RN[d[1]]}、相手のドア ${RN[R]}`);
-    why.push(`伏せ札が両方${cap}以下で違う数字か：${d[0]!==d[1]&&Math.max(...d)<=cap?'はい':'いいえ'}／死に札 ${dead}枚`);
-    why.push(ok?'表は悪いが中身が良くライブ → コールで守る':'守る条件を満たさない → 降りる');
-    return {a:ok?'call':'fold',why};
+    const d=g.downs.map(c=>c.r),good=d[0]!==d[1]&&Math.max(...d)<=5,adj=-1.0*dead+2.4*dup;
+    const ok=steal&&good&&adj>=-2;
+    why.splice(0,2,`あなたはブリングイン。伏せ札 ${RN[d[0]]}・${RN[d[1]]}。高い表札を持つ手の勝率は、相手が3枚8以下なら約29%、スチールの広いレンジなら約44%`);
+    why.push(ok?'スチール位置からのコンプリートで、伏せ札が両方5以下、死に札も少ない → コール':'条件がそろわない（早い位置のコンプリート、伏せ札が弱い、死に札が多いなど）→ 降りる');
+    return {a:ok?['call']:['fold'],why};
   }
-  why.push(`相手（コンプリート）のドア：${RN[R]}`);
-  if(pair){why.push('ペアの手でコンプリートには向かわない → 降りる');return {a:'fold',why}}
-  if(lv<=2&&hi<R){why.push(`自分の3枚すべてが相手のドア${RN[R]}より低い → 3ベットして主導権を取る`);return {a:'raise',why}}
-  if(lv<=1){why.push('強い手なのでコール');return {a:'call',why}}
-  if(lv===2&&dead<=2){why.push('普通の手だがライブ → コール');return {a:'call',why}}
-  why.push('コンプリートに対して続けるには弱い → 降りる');return {a:'fold',why};
+  const hi=Math.max(...hr);
+  if(est>=52){why.push('52%以上（6ロー以上相当）→ 3ベットしてヘッズアップに');return {a:['raise'],why}}
+  if(est>=45){
+    if(steal){why.push('45%以上で相手はスチールの可能性大 → 3ベット');return {a:['raise'],why}}
+    if(hi<R){why.push(`45%以上で、3枚とも相手のドア${RN[R]}より低い → コールが基本、3ベットも可`);return {a:['call','raise'],why}}
+    why.push('45%以上だが相手のレンジは強い → コール');return {a:['call'],why};
+  }
+  if(est>=42&&steal){why.push('42〜45%。相手はスチールの可能性があるのでコール');return {a:['call'],why}}
+  why.push('コンプリートに対して続けるには弱い → 降りる');return {a:['fold'],why};
 }
 
 function newHand(){
@@ -177,7 +187,8 @@ function newHand(){
       const cand=before.filter(i=>g.up[i].r<=8);
       if(!cand.length)continue;
       g.type='facing';g.raiser=cand[ri(cand.length)];
-      g.folded=before.filter(i=>i!==g.raiser);g.rest=pos<0?[]:g.order.slice(pos+1);break;
+      g.folded=before.filter(i=>i!==g.raiser);g.rest=pos<0?[]:g.order.slice(pos+1);
+      g.after=g.order.length-g.order.indexOf(g.raiser);break;
     }
   }
   S=g;answered=false;render();
@@ -195,7 +206,7 @@ function render(reveal){
       if(g.type==='facing'&&i===g.raiser)tag='<span class="tag raise">コンプリート</span>';
       else if(g.rest&&g.rest.includes(i)&&i!==g.bi)tag='<span class="tag">未行動</span>';
     }
-    const dead=reveal&&g.deadIdx.includes(i)?'dead':'';
+    const dead=reveal&&g.deadIdx.includes(i)?'dead':(reveal&&mode==='d1'&&g.dupIdx.includes(i)?'dup':'');
     return `<div class="seat${cls}"><div>席${i+1}</div>${cardHTML(c,dead)}<div>${tag}</div></div>`;
   }).join('');
   $('hand').innerHTML=cardHTML(g.downs[0],'down')+cardHTML(g.downs[1],'down')+cardHTML(g.up[g.hero]);
@@ -205,7 +216,7 @@ function render(reveal){
   if(mode==='d1'){
     $('qTitle').textContent=g.type==='open'?'前は全員フォールド。どうする？':(g.hero===g.bi?'あなたはブリングイン。コンプリートされた。どうする？':'前でコンプリートが入った。どうする？');
     $('qText').textContent='左の2枚が伏せ札、右端があなたのドアカード。';
-    const opts=g.type==='open'?[['complete','コンプリート'],['fold','フォールド']]:(g.hero===g.bi?[['call','コール'],['fold','フォールド']]:[['raise','3ベット'],['call','コール'],['fold','フォールド']]);
+    const opts=g.type==='open'?[['complete','コンプリート'],['limp','リンプ'],['fold','フォールド']]:(g.hero===g.bi?[['call','コール'],['fold','フォールド']]:[['raise','3ベット'],['call','コール'],['fold','フォールド']]);
     $('btns').innerHTML=opts.map(([k,l],i)=>`<button data-k="${k}">${i+1}. ${l}</button>`).join('');
   }else{
     const ans=4*g.need.length-g.dead;
@@ -222,18 +233,19 @@ function answer(k){
   if(answered)return;answered=true;clearInterval(tick);
   const sec=(performance.now()-t0)/1000,g=S,st=stats[mode];
   let right,why,correctKey;
-  if(mode==='d1'){const r=grade1(g);correctKey=r.a;why=r.why;right=k===r.a}
+  let okKeys;
+  if(mode==='d1'){const r=grade1(g);okKeys=r.a;correctKey=r.a[0];why=r.why;right=r.a.includes(k)}
   else{
-    correctKey=String(g.ans);right=k===correctKey;
+    correctKey=String(g.ans);okKeys=[correctKey];right=k===correctKey;
     const seen=g.deadIdx.map(i=>RN[g.up[i].r]);
     why=[`必要なランク：${g.need.map(r=>RN[r]).join(' ')}（${g.need.length}種 × 4枚 = ${4*g.need.length}枚）`,
          `他の人のアップカードに見えている：${seen.length?seen.join(' '):'なし'}（${g.dead}枚、金枠）`,
          `残り：${4*g.need.length} − ${g.dead} = ${g.ans}枚`];
   }
   st.n++;st.t+=sec;if(right){st.ok++;st.st++}else st.st=0;save();
-  document.querySelectorAll('#btns button').forEach(b=>{b.disabled=true;if(b.dataset.k===correctKey)b.classList.add('right');else if(b.dataset.k===k)b.classList.add('wrong')});
+  document.querySelectorAll('#btns button').forEach(b=>{b.disabled=true;if(okKeys.includes(b.dataset.k))b.classList.add('right');else if(b.dataset.k===k)b.classList.add('wrong')});
   render(true);
-  const lab=$('btns').querySelector(`[data-k="${correctKey}"]`).textContent.replace(/^\d\. /,'');
+  const lab=okKeys.map(x=>$('btns').querySelector(`[data-k="${x}"]`).textContent.replace(/^\d\. /,'')).join('」または「');
   $('fb').innerHTML=`<div class="fb ${right?'ok':'ng'}"><strong>${right?'正解':'不正解'}</strong>　正解は「${lab}」<span class="time">　${sec.toFixed(1)} 秒${sec<=3?'（3秒以内）':''}</span><ul>${why.map(w=>`<li>${w}</li>`).join('')}</ul></div><button class="next" id="next">次の問題（Enter）</button>`;
   $('next').onclick=newHand;showStats();
 }
