@@ -1,0 +1,129 @@
+<title>Razz 3rd ハンドレンジ</title>
+<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetのスターティングハンドを、一番高いカードごとの三角形のグリッドで色分けして見せるレンジ表。状況（最初に参加・コンプリートに対して・スチール位置からのコンプリートに対して）と、死に札・重複の枚数を変えると、参加できるハンドの範囲が広がったり狭まったりする。ホールデムのハンドレンジ表に似た、階段状に並ぶヒートマップ。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study reference, same table language as the drill
+   IDEA a hold'em range chart rebuilt for stud: one triangle per top card, stacked like stairs
+   PICTURE the staircase of triangles, cells coloured by action, redrawn as controls move
+   COLOUR felt green ground band, ivory cards; actions: deep green raise, green complete, amber conditional, pale fold
+   TYPE Zen Kaku Gothic New + Roboto Slab for ranks
+   LAYOUT title + controls, then the staircase full width; tapped-hand panel sticky at the bottom on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f4f1e8,#0f1512);--ink:light-dark(#16201b,#e9efe9);--mut:light-dark(#5b6660,#9fb0a6);--panel:light-dark(#fffdf7,#16201b);--line:light-dark(#d8d2c2,#2a3a31);--felt:light-dark(#1d6b45,#1f7a50);
+--a3:light-dark(#0e4a2d,#3fbf7a);--a2:light-dark(#2f8f5b,#2a8a58);--a1:light-dark(#e0a526,#c88f1c);--a0:light-dark(#e6e1d3,#26322b);--a0i:light-dark(#8b8f88,#6f7f75)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:900}
+.lede{color:var(--mut);margin:6px 0 0;font-size:15px;max-width:70ch}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 24px;margin-top:16px;align-items:end}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:inherit;font-weight:700;font-size:14px;padding:8px 14px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--felt);color:#fff;border-color:var(--felt)}
+.sl{display:grid;gap:2px;font-size:14px;font-weight:700}
+.sl input{width:170px;accent-color:var(--felt);height:28px}
+.sl span b{font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14px}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-3px;margin-right:6px}
+.stairs{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px 16px;margin-top:18px}
+.tri{display:grid;gap:2px}
+.tri h3{margin:0 0 4px;font:700 15px/1.2 "Zen Kaku Gothic New",sans-serif}
+.tri h3 small{font-weight:500;color:var(--mut);margin-left:6px;font-size:13px}
+.g{display:grid;gap:2px}
+.c{width:var(--cs);height:var(--cs);border-radius:4px;border:0;padding:0;cursor:pointer;font:700 11px/1 "Roboto Slab",serif;color:transparent}
+.c.x{background:transparent;cursor:default}
+.c.h{font:700 12px/var(--cs) "Roboto Slab",serif;color:var(--mut);background:transparent;cursor:default;text-align:center}
+.c.sel{outline:3px solid var(--ink);outline-offset:1px}
+.c.p{background-image:repeating-linear-gradient(45deg,#0000 0 4px,#0002 4px 6px)}
+.info{position:sticky;bottom:0;margin-top:20px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+.info .hand{font:700 26px/1 "Roboto Slab",serif;white-space:nowrap}
+.info .act{font-weight:900;font-size:18px}
+.info .num{color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.notes{color:var(--mut);font-size:14px;margin-top:18px;max-width:80ch}
+.notes p{margin:6px 0}
+</style>
+
+<div class="band">
+  <h1>Razz 3rd ハンドレンジ</h1>
+  <p class="lede">一番高いカードごとに三角形を1つ置いた表です。行が2番目に高いカード、列が一番低いカード。セルを押すと、そのハンドの勝率と判断が出ます。</p>
+
+  <div class="ctl">
+    <div class="sl">状況
+      <div class="seg" id="sit">
+        <button data-v="open" aria-pressed="true">最初に参加</button>
+        <button data-v="face" aria-pressed="false">コンプリートに対して</button>
+        <button data-v="steal" aria-pressed="false">スチール位置のコンプリートに対して</button>
+        <button data-v="eq" aria-pressed="false">勝率だけ</button>
+      </div>
+    </div>
+    <label class="sl">死に札（自分の欲しいA〜8が他人の表に）<span><b id="dv">0</b>枚 × −1.0%</span><input type="range" id="dead" min="0" max="6" value="0"></label>
+    <label class="sl">重複（自分と同じランクが他人の表に）<span><b id="pv">0</b>枚 × +2.4%</span><input type="range" id="dup" min="0" max="4" value="0"></label>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <div class="stairs" id="stairs"></div>
+
+  <div class="info" id="info"><span class="num">セルを押すとハンドの詳細が出ます</span></div>
+
+  <div class="notes">
+    <p>勝率は、「3枚とも8以下」のレンジを相手にヘッズアップで7th Streetまで行った時の値です（モンテカルロ法で1万回ずつ計算）。補正は全ハンドに同じ枚数を当てはめた目安です。実際は、ハンドごとに欲しいカードが違うので枚数も変わります。</p>
+    <p>斜線のセルはペアを含む手です。「最初に参加」の黄色は、後ろに7以下のドアが1人以下ならコンプリート、2人以上なら降りる帯です。ここより下の手も、ドアが低くて後ろが全員9以上ならスチールできます。</p>
+  </div>
+</div>
+
+<script>
+{
+const EQ=[126,311,309,312,307,301,299,279,247,208,171,141,119,312,555,555,553,539,525,478,421,369,334,308,294,306,557,550,540,519,480,418,370,328,304,297,306,547,539,518,473,419,372,330,305,294,306,533,508,469,413,368,326,304,291,301,495,461,410,363,322,303,287,292,438,397,352,311,291,279,265,372,329,297,270,258,236,298,263,237,228,206,226,205,195,168,173,159,133,131,114,123,307,306,303,301,295,276,243,208,171,142,120,311,548,546,540,514,479,415,363,328,306,292,310,544,537,512,475,414,363,329,306,291,302,529,512,465,410,368,325,307,292,301,493,459,411,362,321,299,289,287,432,398,354,312,290,276,265,370,327,290,272,259,241,298,261,238,227,206,227,208,194,169,170,159,134,129,111,123,309,305,298,292,273,242,209,174,138,117,305,542,532,511,468,417,370,325,301,291,305,526,509,471,410,367,327,301,288,300,495,460,407,357,321,299,288,288,434,396,348,315,290,275,263,370,327,290,268,259,239,298,263,237,228,204,223,207,196,170,169,157,132,130,109,124,303,299,294,274,242,207,171,138,121,305,521,504,467,411,361,324,299,291,296,493,455,406,359,320,295,281,287,428,394,347,312,283,273,265,367,329,289,267,255,238,293,258,238,228,203,228,207,194,168,170,160,134,130,110,121,297,285,267,238,210,168,138,119,294,484,446,407,356,319,294,282,283,427,391,348,301,283,274,263,367,323,285,264,254,237,299,261,236,225,203,226,207,193,164,171,159,131,129,108,120,282,261,240,209,167,138,118,282,421,384,339,299,278,270,259,360,317,282,263,249,236,296,259,235,225,203,226,202,192,166,164,159,129,127,107,115,254,234,202,164,134,114,251,348,306,279,249,243,231,286,250,230,221,198,220,197,190,160,165,152,127,124,106,107,224,191,154,127,108,228,277,244,224,213,192,215,191,179,153,158,150,123,120,100,106,187,152,124,101,185,204,180,173,146,148,140,114,111,93,91,138,109,88,134,137,123,102,100,79,69,91,69,86,79,64,47,47,43,22];
+const RN=['','A','2','3','4','5','6','7','8','9','T','J','Q','K'];
+const idx={};{let i=0;for(let a=1;a<=13;a++)for(let b=a;b<=13;b++)for(let c=b;c<=13;c++)idx[a+','+b+','+c]=i++;}
+const base=(a,b,c)=>EQ[idx[a+','+b+','+c]]/10;
+let sit='open',sel=null;
+const $=id=>document.getElementById(id);
+const ACT={
+  open:e=>e>=47?[2,'コンプリート']:e>=42?[1,'条件付きでコンプリート']:[0,'フォールド（スチールのみ）'],
+  face:e=>e>=52?[3,'3ベット']:e>=45?[2,'コール']:[0,'フォールド'],
+  steal:e=>e>=45?[3,'3ベット']:e>=42?[2,'コール']:[0,'フォールド']
+};
+const LEG={open:[[2,'コンプリート（47%以上）'],[1,'条件付き（42〜47%）'],[0,'フォールド']],face:[[3,'3ベット（52%以上）'],[2,'コール（45%以上）'],[0,'フォールド']],steal:[[3,'3ベット（45%以上）'],[2,'コール（42%以上）'],[0,'フォールド']]};
+const COL=['var(--a0)','var(--a1)','var(--a2)','var(--a3)'];
+function eqColor(e){const t=Math.max(0,Math.min(1,(e-28)/28));return `color-mix(in oklab,var(--a3) ${Math.round(t*100)}%,var(--a0))`}
+function adj(){return -1.0*+$('dead').value+2.4*+$('dup').value}
+function draw(){
+  $('dv').textContent=$('dead').value;$('pv').textContent=$('dup').value;
+  const W=$('stairs').clientWidth,cs=Math.max(18,Math.min(30,Math.floor((W-14*2)/14)-2));
+  document.documentElement.style.setProperty('--cs',cs+'px');
+  const A=adj();let html='';
+  for(let c=5;c<=13;c++){
+    let cnt=0,cells='<span class="c h"></span>'+Array.from({length:c},(_,i)=>`<span class="c h">${RN[i+1]}</span>`).join('');
+    for(let b=c;b>=1;b--){
+      cells+=`<span class="c h">${RN[b]}</span>`;
+      for(let a=1;a<=c;a++){
+        if(a>b){cells+='<span class="c x"></span>';continue}
+        const e=base(a,b,c)+A,pair=a===b||b===c;
+        let bg;if(sit==='eq')bg=eqColor(e);else{const k=ACT[sit](e)[0];bg=COL[k];if(k>0)cnt++}
+        const id=a+','+b+','+c;
+        cells+=`<button class="c${pair?' p':''}${sel===id?' sel':''}" style="background-color:${bg}" data-h="${id}" aria-label="${RN[c]}-${RN[b]}-${RN[a]}"></button>`;
+      }
+    }
+    const tot=c*(c+1)/2;
+    html+=`<div class="tri"><h3>${RN[c]}ハイ${sit==='eq'?'':`<small>参加 ${cnt}/${tot}</small>`}</h3><div class="g" style="grid-template-columns:repeat(${c+1},var(--cs))">${cells}</div></div>`;
+  }
+  $('stairs').innerHTML=html;
+  $('legend').innerHTML=sit==='eq'?'<span><i style="background:var(--a0)"></i>28%以下</span><span><i style="background:'+eqColor(42)+'"></i>42%</span><span><i style="background:var(--a3)"></i>56%</span>':LEG[sit].map(([k,l])=>`<span><i style="background:${COL[k]}"></i>${l}</span>`).join('')+'<span><i style="background:var(--a2);background-image:repeating-linear-gradient(45deg,#0000 0 4px,#0003 4px 6px)"></i>ペアを含む</span>';
+  showInfo();
+}
+function showInfo(){
+  if(!sel){$('info').innerHTML='<span class="num">セルを押すとハンドの詳細が出ます</span>';return}
+  const [a,b,c]=sel.split(',').map(Number),b0=base(a,b,c),A=adj(),e=b0+A;
+  const rows=['open','face','steal'].map(s=>`${{open:'最初に参加',face:'コンプリートに対して',steal:'スチール位置に対して'}[s]}：<b>${ACT[s](e)[1]}</b>`).join('　');
+  $('info').innerHTML=`<span class="hand">${RN[c]}-${RN[b]}-${RN[a]}</span><span class="act">推定 ${e.toFixed(1)}%</span><span class="num">基本 ${b0.toFixed(1)}%　補正 ${A>=0?'+':''}${A.toFixed(1)}%</span><span class="num" style="flex-basis:100%">${rows}</span>`;
+}
+$('stairs').addEventListener('click',e=>{const t=e.target.closest('button[data-h]');if(!t)return;sel=t.dataset.h;draw()});
+$('sit').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;sit=t.dataset.v;document.querySelectorAll('#sit button').forEach(x=>x.setAttribute('aria-pressed',x===t));draw()});
+$('dead').oninput=draw;$('dup').oninput=draw;
+sel='1,3,7';
+const ro=new ResizeObserver(draw);ro.observe($('stairs'));
+}
+</script>
