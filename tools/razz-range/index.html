@@ -1,5 +1,5 @@
 <title>Razz 3rd ハンドレンジ</title>
-<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetのスターティングハンドを、一番高いカードごとの三角形のグリッドで色分けして見せるレンジ表。状況（最初に参加・コンプリートに対して・スチール位置からのコンプリートに対して）と、死に札・重複の枚数を変えると、参加できるハンドの範囲が広がったり狭まったりする。ホールデムのハンドレンジ表に似た、階段状に並ぶヒートマップ。アップカードごとに伏せ札2枚の表で見る切り替えもある。">
+<meta name="claude:search" content="Razz（A-5ロースタッド）の3rd Streetのスターティングハンドを、一番高いカードごとの三角形のグリッドで色分けして見せるレンジ表。状況（最初に参加・コンプリートに対して・スチール位置からのコンプリートに対して）と、死に札・重複の枚数を変えると、参加できるハンドの範囲が広がったり狭まったりする。ホールデムのハンドレンジ表に似た、階段状に並ぶヒートマップ。10以上を含む手は除き、9以下の3枚だけを載せている。アップカードごとに伏せ札2枚の表で見る切り替えもある。">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=Roboto+Slab:wght@700&display=swap" rel="stylesheet">
@@ -76,8 +76,9 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
   <div class="info" id="info"><span class="num">セルを押すとハンドの詳細が出ます</span></div>
 
   <div class="notes">
-    <p>勝率は、「3枚とも8以下」のレンジを相手にヘッズアップで7th Streetまで行った時の値です（モンテカルロ法で1万回ずつ計算）。補正は全ハンドに同じ枚数を当てはめた目安です。実際は、ハンドごとに欲しいカードが違うので枚数も変わります。</p>
+    <p>勝率は、「3枚とも8以下」のレンジを相手にヘッズアップで7th Streetまで行った時の値です（モンテカルロ法で5万回ずつ計算）。補正は全ハンドに同じ枚数を当てはめた目安です。実際は、ハンドごとに欲しいカードが違うので枚数も変わります。</p>
     <p>アップカードごとの表では、勝率は同じ3枚なら表の札に関係なく同じですが、点の付いたセル（一番高いカードが表に出ている手）は見た目が弱く、スチールや主導権では不利です。（3-8)/2 は (3-2)/8 よりずっと強い形です（PokerNews）。</p>
+    <p>10・J・Q・Kを含む手は、スチール以外では参加しないので表から外しています（表に出すのは9以下の3枚だけ）。スチールは、ドアが低くて後ろが全員9以上の時などに、伏せ札が高いカードでも行います。</p>
     <p>斜線のセルはペアを含む手です。「最初に参加」の黄色は、後ろに7以下のドアが1人以下ならコンプリート、2人以上なら降りる帯です。ここより下の手も、ドアが低くて後ろが全員9以上ならスチールできます。</p>
   </div>
 </div>
@@ -107,27 +108,27 @@ function cellBtn(r3,A,extra){
 }
 function drawDoor(A){
   let html='';
-  for(let d=1;d<=13;d++){
-    let cnt=0,cells='<span class="c h"></span>'+Array.from({length:13},(_,i)=>`<span class="c h">${RN[i+1]}</span>`).join('');
-    for(let y=13;y>=1;y--){
+  for(let d=1;d<=9;d++){
+    let cnt=0,cells='<span class="c h"></span>'+Array.from({length:9},(_,i)=>`<span class="c h">${RN[i+1]}</span>`).join('');
+    for(let y=9;y>=1;y--){
       cells+=`<span class="c h">${RN[y]}</span>`;
-      for(let x=1;x<=13;x++){
+      for(let x=1;x<=9;x++){
         if(x>y){cells+='<span class="c x"></span>';continue}
         if([x,y,d].filter(r=>r===d).length>=4){cells+='<span class="c x"></span>';continue}
         const r=cellBtn([x,y,d],A,{door:d,up:d>y});if(r.k>0)cnt++;cells+=r.html;
       }
     }
-    html+=`<div class="tri"><h3>アップ ${RN[d]}${sit==='eq'?'':`<small>参加 ${cnt}/91</small>`}</h3><div class="g" style="grid-template-columns:repeat(14,var(--cs))">${cells}</div></div>`;
+    html+=`<div class="tri"><h3>アップ ${RN[d]}${sit==='eq'?'':`<small>参加 ${cnt}/45</small>`}</h3><div class="g" style="grid-template-columns:repeat(10,var(--cs))">${cells}</div></div>`;
   }
   return html;
 }
 function draw(){
   $('dv').textContent=$('dead').value;$('pv').textContent=$('dup').value;
-  const W=$('stairs').clientWidth,cs=grp==='door'?Math.max(18,Math.min(26,Math.floor(W/14)-2)):Math.max(18,Math.min(30,Math.floor((W-14*2)/14)-2));
+  const W=$('stairs').clientWidth,cs=grp==='door'?Math.max(18,Math.min(30,Math.floor(W/10)-2)):Math.max(18,Math.min(30,Math.floor(W/10)-2));
   document.documentElement.style.setProperty('--cs',cs+'px');
   const A=adj();let html='';
   if(grp==='door'){html=drawDoor(A);}
-  else for(let c=5;c<=13;c++){
+  else for(let c=5;c<=9;c++){
     let cnt=0,cells='<span class="c h"></span>'+Array.from({length:c},(_,i)=>`<span class="c h">${RN[i+1]}</span>`).join('');
     for(let b=c;b>=1;b--){
       cells+=`<span class="c h">${RN[b]}</span>`;
