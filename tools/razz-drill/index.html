@@ -60,7 +60,7 @@ h1{font-size:clamp(28px,5vw,40px);line-height:1.05;letter-spacing:-.02em;margin:
 details{margin-top:18px;color:var(--mut);font-size:15px}
 details summary{cursor:pointer;font-weight:700;color:var(--ink)}
 .reset{font:inherit;font-size:13px;background:none;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;padding:0}
-@media(max-width:600px){.card{width:40px;height:56px;font-size:18px}.card .s{font-size:15px}.hand .card{width:54px;height:76px;font-size:24px}.seats{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.seat{font-size:12px;padding:6px 2px}}
+@media(max-width:600px){.card{width:40px;height:56px;font-size:18px}.card .s{font-size:15px}.hand .card{width:54px;height:76px;font-size:24px}.seats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seat{font-size:12px;padding:6px 2px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -68,7 +68,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--ink)}
   <header>
     <div>
       <h1>Razz 3rd ドリル</h1>
-      <div class="time" id="sub">8人卓・A-5ロー・3rd Street</div>
+      <div class="time" id="sub">7人卓・A-5ロー・3rd Street</div>
     </div>
     <div class="stats" id="stats"></div>
   </header>
@@ -107,7 +107,7 @@ details summary{cursor:pointer;font-weight:700;color:var(--ink)}
 
 <script>
 {
-const N=8,SUITS=['♣','♦','♥','♠'],RN=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const N=7,SUITS=['♣','♦','♥','♠'],RN=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
 const CAT=['最強（5以下の3枚）','強い（6を含む）','普通（7を含む）','弱い（8を含む）','9以上を含む'];
 let mode='d1',S=null,t0=0,tick=null,answered=false,hard=true;
 try{hard=localStorage.getItem('razzHard')!=='0'}catch(e){}
