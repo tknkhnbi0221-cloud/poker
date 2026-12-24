@@ -45,7 +45,7 @@ function solveSpot({d0,d1,defender="bi",a=.25,b=.25,r=.85,g=1,iters=1500,M}){
   const share0=equityRealization({r,g}),n=classes.length;
   const util=t=>{const U=new Float64Array(n*n),pot=D+2*a+t.c0+t.c1;
     for(let i=0;i<n;i++)for(let j=0;j<n;j++){let u;
-      if(t.type==='f0')u=-a-t.c0;else if(t.type==='f1')u=pot-a-t.c0;else u=pot*share0(M.E[i][j],d0,d1)-a-t.c0;U[i*n+j]=u}
+      if(t.type==='f0')u=-a-t.c0;else if(t.type==='f1')u=pot-a-t.c0;else if(M.L)u=pot*M.L.w0[i][j]+M.L.X0[i][j]-a-t.c0;else u=pot*share0(M.E[i][j],d0,d1)-a-t.c0;U[i*n+j]=u}
     return U};
   const res=solveTree(tree({defender,b}),{n0:n,n1:n,W:M.W},util,D,{iters});
   res.pot=D+2*a+(defender==='bi'?b:0);return res;
