@@ -7,6 +7,7 @@ const {key}=require('./razzsim.js');
 const classes=[];for(let x=1;x<=13;x++)for(let y=x;y<=13;y++)classes.push([x,y]);
 const cidx=new Map(classes.map((c,i)=>[c[0]*14+c[1],i]));
 const rnd=k=>Math.floor(Math.random()*k);
+const LEAF_R=+(process.env.LEAF_R||1),DISC=process.env.DISC==='1';
 const POL={BET_T:.55,RAISE_T:.65,CALL_M:.06,roll:12};
 let memo=new Map();
 function qEst(own,oppBoard,left){ // own cards vs one opponent's visible board + random hidden, both get `left` more
@@ -64,8 +65,13 @@ function makeGame(N,{a,b}){
     const alive=[...Array(N).keys()].filter(p=>s.active[p]);const pot3=N*a+s.c.reduce((x,y)=>x+y,0);
     const u=s.c.map(x=>-a-x);
     if(alive.length===1){u[alive[0]]+=pot3;return u}
-    const {k,sh}=rollout(s.deal,alive,pot3,s.deal.rest);const total=pot3+k.reduce((x,y)=>x+y,0);
-    alive.forEach((p,x)=>{u[p]+=sh[x]*total-k[x]});return u;
+    // average LEAF_R later-street simulations (fresh shuffles of the undealt cards) to cut variance
+    const rest=s.deal.rest.slice();
+    for(let r=0;r<LEAF_R;r++){
+      if(r>0)for(let m=0;m<4*alive.length;m++){const z=m+rnd(rest.length-m),t=rest[m];rest[m]=rest[z];rest[z]=t}
+      const {k,sh}=rollout(s.deal,alive,pot3,rest);const total=pot3+k.reduce((x,y)=>x+y,0);
+      alive.forEach((p,x)=>{u[p]+=(sh[x]*total-k[x])/LEAF_R});}
+    return u;
   }
   function acts(s){return s.bets===0?['fold','complete']:s.bets<4?['fold','call','raise']:['fold','call']}
   function step(s,p,act){ // returns new state
@@ -99,6 +105,8 @@ if(require.main===module){
   const fs=require('fs');const N=+process.argv[2],iters=+process.argv[3],st=process.argv[4]==='cash'?{a:.1,b:1/3}:{a:.25,b:.25},out=process.argv[5];
   const g=makeGame(N,st);const t0=Date.now();
   const save=()=>{const o={};for(const [k,t] of g.tables)o[k]=[Array.from(t.sum),Array.from(t.reg)];fs.writeFileSync(out,JSON.stringify({N,st,iters,o}))};
-  for(let it=1;it<=iters;it++){g.iterate(it);if(it%Math.max(1,Math.floor(iters/10))===0){console.error(`${it} iters ${((Date.now()-t0)/1000).toFixed(0)}s infosets ${g.tables.size} memo ${memo.size}`);save()}}
+  for(let it=1;it<=iters;it++){g.iterate(it);
+    // Pluribus-style linear discounting of early iterations: every 10k iterations up to 200k, scale regrets and sums by k/(k+1)
+    if(DISC&&it%10000===0&&it<=200000){const k=it/10000,d=k/(k+1);for(const t of g.tables.values()){for(let i=0;i<t.reg.length;i++){t.reg[i]*=d;t.sum[i]*=d}}}if(it%Math.max(1,Math.floor(iters/10))===0){console.error(`${it} iters ${((Date.now()-t0)/1000).toFixed(0)}s infosets ${g.tables.size} memo ${memo.size}`);save()}}
   save();
 }
