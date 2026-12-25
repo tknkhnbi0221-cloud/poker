@@ -2,7 +2,8 @@
 // Start states come from playing 3rd street (7-max) with a fixed 3rd-street strategy (MCCFR average from mccfr.js).
 // Info set = street, own equity bucket (own cards vs the best visible opponent board + random hidden cards),
 //            own visible board bucket, best opponent visible board bucket, acting position (first/middle/last),
-//            players alive (2 / 3+), bet level this street (0-4), have I already acted this street.
+//            players alive (2 / 3+), bet level this street (0-4), have I already acted this street,
+//            3rd-street history: am I the last 3rd-street aggressor, is another live player, did 3rd go to 3 bets or more.
 // Bets: 4th = 1 small bet, 5th-7th = 2. Cap 4 bets per street. Best visible board acts first.
 // Usage: node late.js <third.json[,..]> <iterations> <tour|cash> <out.json>
 const {key}=require('./razzsim.js');
@@ -25,12 +26,12 @@ function bb(cards){const c=new Array(14).fill(0);let paired=false,mx=0;for(const
 const boardKey=cs=>key(cs.concat(Array(7-cs.length).fill(13)));
 
 // Late-street game for one start state. alive: seat indices (sorted), cards dealt from rest.
-function setup(deal,alive,pot3,rest){
+function setup(deal,alive,pot3,rest,ctx){
   const L=alive.length,own=[],board=[];
   for(let x=0;x<L;x++){const p=alive[x];own.push([[deal.door[p],...deal.hole[p]]]);board.push([[deal.door[p]]])}
   // own[x][st-3] = own cards at street st; board likewise
   for(let st=4;st<=7;st++)for(let x=0;x<L;x++){const c=rest[(st-4)*L+x];own[x].push(own[x][st-4].concat(c));board[x].push(st<7?board[x][st-4].concat(c):board[x][st-4])}
-  return {L,own,board,pot3,cache:new Map()};
+  return {L,own,board,pot3,cache:new Map(),aggX:ctx&&ctx.agg>=0?alive.indexOf(ctx.agg):-1,b3:ctx?ctx.bets:1};
 }
 // per-street facts for player x given the live mask: equity bucket, own board bucket, best opp board bucket, order
 function facts(g,st,live,x){
@@ -51,7 +52,7 @@ function makeLate(){
   const getT=(kk,n)=>{let t=tables.get(kk);if(!t){t={reg:new Float64Array(n),sum:new Float64Array(n)};tables.set(kk,t)}return t};
   const startStreet=(g,st,live,k)=>{const o=order(g,st,live);return {st,live,k,cs:new Array(g.L).fill(0),bets:0,toAct:o,ord:o,acted:0}};
   function key_(g,s,x){const [e,mb,ob]=facts(g,s.st,s.live,x);const n=s.ord.length,t=s.ord.indexOf(x),pos=t===0?0:t===n-1?2:1;
-    return ((((((s.st-4)*EQB+e)*4+mb)*4+ob)*3+pos)*2+(n>2?1:0))*5*2+s.bets*2+(s.acted>>x&1)}
+    return (((((((s.st-4)*EQB+e)*4+mb)*4+ob)*3+pos)*2+(n>2?1:0))*5*2+s.bets*2+(s.acted>>x&1))*8+(g.aggX===x?4:0)+(g.aggX>=0&&g.aggX!==x&&(s.live>>g.aggX&1)?2:0)+(g.b3>=2?1:0)}
   const acts=(s,x)=>s.cs[x]===s.bets?['check','bet']:s.bets<4?['fold','call','raise']:['fold','call'];
   function step(g,s,x,a){
     const B=s.st===4?1:2,n={...s,k:s.k.slice(),cs:s.cs.slice(),toAct:s.toAct.slice(1),acted:s.acted|(1<<x)};
@@ -87,10 +88,10 @@ function makeLate(){
     let u=Math.random(),i=0;for(;i<A.length-1;i++){u-=pr[i];if(u<0)break}
     return walk(g,step(g,s,x,A[i]),trav,it);
   }
-  function solveOne(start,it){const g=setup(start.deal,start.alive,start.pot3,start.deal.rest);const L=g.L;
+  function solveOne(start,it){const g=setup(start.deal,start.alive,start.pot3,start.deal.rest,start.ctx);const L=g.L;
     const s0=startStreet(g,4,(1<<L)-1,new Array(L).fill(0));for(let tr=0;tr<L;tr++)walk(g,s0,tr,it)}
   // play with a fixed average-strategy table: returns {k,sh} in the same shape as mccfr.js rollout
-  function play(avg,deal,alive,pot3,rest){const g=setup(deal,alive,pot3,rest);let s=startStreet(g,4,(1<<g.L)-1,new Array(g.L).fill(0));
+  function play(avg,deal,alive,pot3,rest,ctx){const g=setup(deal,alive,pot3,rest,ctx);let s=startStreet(g,4,(1<<g.L)-1,new Array(g.L).fill(0));
     for(;;){const n=norm(g,s);if(!n)break;s=n;const x=s.toAct[0],A=acts(s,x),e=avg.get(key_(g,s,x));let i;
       if(e){const z=e.reduce((p,q)=>p+q,0);let u=Math.random()*z;for(i=0;i<A.length-1;i++){u-=e[i];if(u<0)break}}else i=A[0]==='check'?0:1;
       s=step(g,s,x,A[i])}
@@ -102,7 +103,7 @@ function makeLate(){
 }
 function policyFromFile(files){const fs=require('fs');const T=new Map();
   for(const f of files.split(',')){const j=JSON.parse(fs.readFileSync(f));for(const k in j.o){const e=T.get(+k);if(!e)T.set(+k,j.o[k][0].slice());else j.o[k][0].forEach((x,i)=>e[i]+=x)}}
-  const L=makeLate();return (deal,alive,pot3,rest)=>L.play(T,deal,alive,pot3,rest)}
+  const L=makeLate();return (deal,alive,pot3,rest,ctx)=>L.play(T,deal,alive,pot3,rest,ctx)}
 module.exports={makeLate,policyFromFile,EQB};
 if(require.main===module){
   const fs=require('fs');const {makeGame,loadAvg}=require('./mccfr.js');

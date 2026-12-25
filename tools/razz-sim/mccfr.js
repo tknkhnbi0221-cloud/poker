@@ -69,7 +69,7 @@ function makeGame(N,{a,b},opts={}){
     const rest=s.deal.rest.slice();
     for(let r=0;r<LEAF_R;r++){
       if(r>0)for(let m=0;m<4*alive.length;m++){const z=m+rnd(rest.length-m),t=rest[m];rest[m]=rest[z];rest[z]=t}
-      const {k,sh}=opts.late?opts.late(s.deal,alive,pot3,rest):rollout(s.deal,alive,pot3,rest);const total=pot3+k.reduce((x,y)=>x+y,0);
+      const {k,sh}=opts.late?opts.late(s.deal,alive,pot3,rest,{agg:s.agg,bets:s.bets}):rollout(s.deal,alive,pot3,rest);const total=pot3+k.reduce((x,y)=>x+y,0);
       alive.forEach((p,x)=>{u[p]+=(sh[x]*total-k[x])/LEAF_R});}
     return u;
   }
@@ -106,7 +106,7 @@ function makeGame(N,{a,b},opts={}){
         if(e){const z=e.reduce((x,y)=>x+y,0);let u=Math.random()*z;for(;i<A.length-1;i++){u-=e[i];if(u<0)break}}else i=A.length>2?1:0;
         s=step(s,p,A[i])}
       const alive=[...Array(N).keys()].filter(p=>s.active[p]);if(alive.length<2)continue;
-      return {deal:dl,alive,pot3:N*a+s.c.reduce((x,y)=>x+y,0)}}
+      return {deal:dl,alive,pot3:N*a+s.c.reduce((x,y)=>x+y,0),ctx:{agg:s.agg,bets:s.bets}}}
   }
   return {iterate,tables,sample3,infoKeyParts:{classes}};
 }
