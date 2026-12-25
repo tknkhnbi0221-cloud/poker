@@ -45,7 +45,7 @@ function rollout(deal,alive,pot3,rest){
   if(idx.length===1)sh[idx[0]]=1;else{const ks=idx.map(x=>key(own[x])),m=Math.min(...ks),w=idx.filter((x,t)=>ks[t]===m);for(const x of w)sh[x]=1/w.length}
   return {k,sh};
 }
-function makeGame(N,{a,b}){
+function makeGame(N,{a,b},opts={}){
   const tables=new Map();
   const getT=(kk,n)=>{let t=tables.get(kk);if(!t){t={reg:new Float64Array(n),sum:new Float64Array(n)};tables.set(kk,t)}return t};
   const db=d=>d<=5?0:d<=8?1:2;
@@ -69,7 +69,7 @@ function makeGame(N,{a,b}){
     const rest=s.deal.rest.slice();
     for(let r=0;r<LEAF_R;r++){
       if(r>0)for(let m=0;m<4*alive.length;m++){const z=m+rnd(rest.length-m),t=rest[m];rest[m]=rest[z];rest[z]=t}
-      const {k,sh}=rollout(s.deal,alive,pot3,rest);const total=pot3+k.reduce((x,y)=>x+y,0);
+      const {k,sh}=opts.late?opts.late(s.deal,alive,pot3,rest):rollout(s.deal,alive,pot3,rest);const total=pot3+k.reduce((x,y)=>x+y,0);
       alive.forEach((p,x)=>{u[p]+=(sh[x]*total-k[x])/LEAF_R});}
     return u;
   }
@@ -98,12 +98,25 @@ function makeGame(N,{a,b}){
     const s0={deal:dl,c,active:new Array(N).fill(true),toAct,bets:0,callers:0,agg:-1,bi:dl.bi};
     for(let trav=0;trav<N;trav++)walk(s0,trav,it);
   }
-  return {iterate,tables,infoKeyParts:{classes}};
+  function sample3(avg){ // play 3rd street with fixed average strategy; returns a start state for the later streets
+    for(;;){const dl=deal(),c=new Array(N).fill(0);c[dl.bi]=b;
+      const toAct=[];for(let d=1;d<=N;d++)toAct.push((dl.bi+d)%N);
+      let s={deal:dl,c,active:new Array(N).fill(true),toAct,bets:0,callers:0,agg:-1,bi:dl.bi};
+      while(!done(s)){const p=s.toAct[0],A=acts(s),e=avg.get(infoKey(s,p));let i=0;
+        if(e){const z=e.reduce((x,y)=>x+y,0);let u=Math.random()*z;for(;i<A.length-1;i++){u-=e[i];if(u<0)break}}else i=A.length>2?1:0;
+        s=step(s,p,A[i])}
+      const alive=[...Array(N).keys()].filter(p=>s.active[p]);if(alive.length<2)continue;
+      return {deal:dl,alive,pot3:N*a+s.c.reduce((x,y)=>x+y,0)}}
+  }
+  return {iterate,tables,sample3,infoKeyParts:{classes}};
 }
-module.exports={makeGame,classes};
+function loadAvg(files){const fs=require('fs');const T=new Map();
+  for(const f of files.split(',')){const j=JSON.parse(fs.readFileSync(f));for(const k in j.o){const e=T.get(+k);if(!e)T.set(+k,j.o[k][0].slice());else j.o[k][0].forEach((x,i)=>e[i]+=x)}}return T}
+module.exports={makeGame,classes,loadAvg};
 if(require.main===module){
   const fs=require('fs');const N=+process.argv[2],iters=+process.argv[3],st=process.argv[4]==='cash'?{a:.1,b:1/3}:{a:.25,b:.25},out=process.argv[5];
-  const g=makeGame(N,st);const t0=Date.now();
+  let opts={};if(process.env.LATE){const L=require('./late.js');opts.late=L.policyFromFile(process.env.LATE)}
+  const g=makeGame(N,st,opts);const t0=Date.now();
   const save=()=>{const o={};for(const [k,t] of g.tables)o[k]=[Array.from(t.sum),Array.from(t.reg)];fs.writeFileSync(out,JSON.stringify({N,st,iters,o}))};
   for(let it=1;it<=iters;it++){g.iterate(it);
     // Pluribus-style linear discounting of early iterations: every 10k iterations up to 200k, scale regrets and sums by k/(k+1)
