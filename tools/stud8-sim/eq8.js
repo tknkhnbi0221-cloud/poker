@@ -29,7 +29,7 @@ function eq(hero,vill,dead,T=200000){
     if(la===Infinity&&lb===Infinity)tot+=hs;else{const ls=la<lb?1:la===lb?.5:0;tot+=hs/2+ls/2}}
   return tot/T;
 }
-module.exports={eq};
+module.exports={eq,hi,lo};
 if(require.main===module){
   const KK=[[13,1],[13,2],[9,3]], A28=[[1,3],[2,3],[8,0]];
   const fill=d=>{const extra=[[12,0],[11,1],[10,2],[12,3],[11,0],[10,3]];const u=d.slice();let k=0;while(u.length<5)u.push(extra[k++]);return u}; // 5 other upcards (villain's door is separate)
